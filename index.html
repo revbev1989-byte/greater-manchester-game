@@ -75,10 +75,28 @@ function addBuilding(nodes,tags={}){
 function widthFor(tags){const h=tags.highway||'';return ({motorway:15,trunk:13,primary:11,secondary:9,tertiary:7,residential:6,unclassified:5,service:4,living_street:4})[h]||4.5;}
 async function getMap(){
  const q=`[out:json][timeout:35];(way["highway"](${bounds.s},${bounds.w},${bounds.n},${bounds.e});way["building"](${bounds.s},${bounds.w},${bounds.n},${bounds.e}););out body;>;out skel qt;`;
- const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
- let data=null,lastErr;
- for(const ep of endpoints){try{const r=await fetch(ep,{method:'POST',body:q});if(!r.ok)throw Error('Map server '+r.status);data=await r.json();break;}catch(e){lastErr=e;}}
- if(!data)throw lastErr||Error('Could not load map data');
+ const endpoints=[
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter'
+];
+
+let data=null,lastErr;
+
+for(const ep of endpoints){
+  try{
+    const url=ep+'?data='+encodeURIComponent(q);
+    const r=await fetch(url);
+    if(!r.ok) throw Error('Map server '+r.status);
+    data=await r.json();
+    if(!data.elements) throw Error('Invalid map response');
+    break;
+  }catch(e){
+    lastErr=e;
+  }
+}
+
+if(!data) throw lastErr||Error('Could not load map data');
  const nodes=new Map(data.elements.filter(e=>e.type==='node').map(n=>[n.id,n]));
  const ways=data.elements.filter(e=>e.type==='way');
  let roads=0,buildings=0;
