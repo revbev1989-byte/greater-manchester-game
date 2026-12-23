@@ -1,467 +1,54 @@
-
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Greater Manchester: Chadderton Open World</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>M24 1JQ Open World</title>
 <style>
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:system-ui,Arial;color:#fff}
-#game{position:absolute;inset:0}
-canvas{display:block}
-#loading{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(145deg,#101820,#263b43);z-index:5;text-align:center;padding:24px}
-#loading .panel{max-width:520px}
-#loading h1{font-size:clamp(25px,5vw,44px);margin:0 0 10px}
-#loading p{color:#c4d1d3;line-height:1.5}
-#hud{position:absolute;inset:0;pointer-events:none;z-index:2}
-.pill{background:#101820c9;border:1px solid #ffffff30;border-radius:14px;padding:9px 13px;backdrop-filter:blur(8px);box-shadow:0 5px 22px #0004}
-#top{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-#brand{font-weight:800;letter-spacing:.04em}
-#place{font-size:12px;color:#b8c9ca;margin-top:3px}
-#help{font-size:12px;color:#d2dede;max-width:260px;text-align:right;line-height:1.45}
-#status{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-size:12px;color:#d6e1e1;white-space:nowrap}
-#mapbox{position:absolute;right:14px;bottom:62px;width:170px;height:130px;border:1px solid #ffffff55;border-radius:12px;overflow:hidden;background:#263b35;box-shadow:0 6px 20px #0007}
-#mapbox img{width:100%;height:100%;object-fit:cover;opacity:.72}
-#mapdot{position:absolute;width:10px;height:10px;border:2px solid white;background:#f04b42;border-radius:50%;left:50%;top:50%;box-shadow:0 0 0 4px #f04b4255}
-#controls{position:absolute;bottom:22px;left:18px;right:18px;display:none;justify-content:space-between;align-items:end;pointer-events:auto}
-.pad{width:138px;height:138px;position:relative;touch-action:none}
-.stick{position:absolute;width:58px;height:58px;left:40px;top:40px;border-radius:50%;background:#dce9e9aa;border:2px solid #fff9;box-shadow:0 3px 12px #0006}
-.action{width:66px;height:66px;border-radius:50%;border:1px solid #ffffff90;background:#17252dcc;color:white;font-weight:700;font-size:12px;touch-action:none}
-#actions{display:flex;gap:10px;align-items:end}
-#notice{position:absolute;top:82px;left:50%;transform:translateX(-50%);max-width:90%;text-align:center;font-size:12px;color:#e7f1ef}
-#retry{border:0;border-radius:10px;padding:12px 18px;background:#e4b35a;color:#172126;font-weight:800;cursor:pointer}
-@media(pointer:coarse){
-#controls{display:flex}
-#help{display:none}
-#status{bottom:174px}
-#mapbox{bottom:180px;width:135px;height:105px}
-}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9db6bd;font-family:system-ui,Arial;color:white}
+#game{position:absolute;inset:0}canvas{display:block}
+#panel{position:absolute;z-index:3;top:12px;left:12px;background:#10202ddd;padding:10px 14px;border-radius:12px;font-size:13px;max-width:calc(100% - 24px)}
+#status{position:absolute;z-index:3;bottom:12px;left:50%;transform:translateX(-50%);background:#10202ddd;padding:9px 12px;border-radius:12px;font-size:12px;white-space:nowrap}
+#loading{position:absolute;z-index:5;inset:0;display:grid;place-items:center;text-align:center;background:#17282b;padding:24px}
+#loading div{max-width:460px}#loading h1{font-size:30px;margin:0 0 8px}#loading p{color:#d4e1df;line-height:1.5}
+#pad{display:none;position:absolute;z-index:4;bottom:25px;left:20px;width:130px;height:130px;border-radius:50%;background:#172b2b88;border:2px solid #ffffff66;touch-action:none}
+#stick{position:absolute;left:38px;top:38px;width:50px;height:50px;border-radius:50%;background:#ffffffbb}
+#jump{display:none;position:absolute;z-index:4;right:22px;bottom:40px;width:72px;height:72px;border:1px solid white;border-radius:50%;background:#172b2bcc;color:white;font-weight:bold}
+@media(pointer:coarse){#pad,#jump{display:block}#status{bottom:165px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
-<div id="loading">
-<div class="panel">
-<h1>GREATER MANCHESTER<br>OPEN WORLD</h1>
-<p>Building the Chadderton district from real OpenStreetMap street and building data…</p>
-<p id="loadmsg">Connecting to the map…</p>
-<button id="retry" onclick="location.reload()">Reload world</button>
-</div>
-</div>
-<div id="hud">
-<div id="top">
-<div class="pill">
-<div id="brand">GM // OPEN WORLD</div>
-<div id="place">CHADDERTON • FREE ROAM</div>
-</div>
-<div class="pill" id="help">WASD / arrows to walk · Shift to run · Mouse drag to look<br>Explore the streets. More districts coming soon.</div>
-</div>
-<div id="notice" class="pill">On foot · Free roam</div>
-<div id="mapbox">
-<img id="minimap" alt="Chadderton street map">
-<div id="mapdot"></div>
-</div>
-<div id="status" class="pill">WASD to move · Shift to run · Drag to look</div>
-<div id="controls">
-<div class="pad" id="pad"><div class="stick" id="stick"></div></div>
-<div id="actions">
-<button class="action" id="run">RUN</button>
-<button class="action" id="jump">JUMP</button>
-</div>
-</div>
-</div>
-
+<div id="panel"><b>M24 1JQ // MIDDLETON</b><br>Andover Avenue · Real OpenStreetMap layout</div>
+<div id="status">WASD / arrows to walk · drag to look</div>
+<div id="pad"><div id="stick"></div></div><button id="jump">JUMP</button>
+<div id="loading"><div><h1>M24 1JQ OPEN WORLD</h1><p id="msg">Loading a small real-world area around Andover Avenue…</p></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const loading=document.querySelector('#loading');
-const loadmsg=document.querySelector('#loadmsg');
-
-const center={lat:53.5448,lon:-2.1435};
-const bounds={s:53.526,n:53.563,w:-2.178,e:-2.105};
-const scale=111000;
-const cos=Math.cos(center.lat*Math.PI/180);
-
-const xy=(lat,lon)=>({
-x:(lon-center.lon)*scale*cos,
-z:-(lat-center.lat)*scale
-});
-
-document.querySelector('#minimap').src=
-`https://staticmap.openstreetmap.de/staticmap.php?center=${center.lat},${center.lon}&zoom=14&size=340x260&maptype=mapnik`;
-
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9db6bd);
-scene.fog=new THREE.Fog(0x9db6bd,180,900);
-
-const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1800);
-
-const renderer=new THREE.WebGLRenderer({
-antialias:true,
-powerPreference:'high-performance'
-});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.05;
-document.querySelector('#game').appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xddeeff,0x53604b,2.0));
-
-const sun=new THREE.DirectionalLight(0xffedcf,2.4);
-sun.position.set(-180,260,100);
-sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.left=-500;
-sun.shadow.camera.right=500;
-sun.shadow.camera.top=500;
-sun.shadow.camera.bottom=-500;
-scene.add(sun);
-
-const ground=new THREE.Mesh(
-new THREE.PlaneGeometry(1600,1600),
-new THREE.MeshStandardMaterial({color:0x627d58,roughness:1})
-);
-ground.rotation.x=-Math.PI/2;
-ground.position.y=-.12;
-ground.receiveShadow=true;
-scene.add(ground);
-
-const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-const roadMat=mat(0x343a3c);
-const pavementMat=mat(0x8c918d);
-const lineMat=mat(0xd9d2b7);
-const grassMat=mat(0x58764c);
-const houseMats=[
-mat(0x9a8773),mat(0xb6a28a),mat(0x777e7c),
-mat(0xb7b3a8),mat(0x806e65)
-];
-
-const world=new THREE.Group();
-scene.add(world);
-
-function roadSegment(a,b,width){
-const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
-if(len<1)return;
-
-const angle=Math.atan2(dx,dz);
-const g=new THREE.Group();
-g.position.set((a.x+b.x)/2,.015,(a.z+b.z)/2);
-g.rotation.y=angle;
-
-const road=new THREE.Mesh(
-new THREE.BoxGeometry(width,.08,len),roadMat
-);
-road.receiveShadow=true;
-g.add(road);
-
-const pavW=2.1;
-for(const side of [-1,1]){
-const p=new THREE.Mesh(
-new THREE.BoxGeometry(pavW,.13,len),pavementMat
-);
-p.position.set(side*(width/2+pavW/2),.07,0);
-p.receiveShadow=true;
-g.add(p);
-}
-
-if(width>7){
-const stripe=new THREE.Mesh(
-new THREE.BoxGeometry(.13,.012,len*.8),lineMat
-);
-stripe.position.y=.063;
-g.add(stripe);
-}
-world.add(g);
-}
-
-function addBuilding(nodes,tags={}){
-if(nodes.length<4)return;
-
-const pts=nodes.map(n=>xy(n.lat,n.lon));
-let area=0,cx=0,cz=0;
-
-for(let i=0;i<pts.length-1;i++){
-area+=pts[i].x*pts[i+1].z-pts[i+1].x*pts[i].z;
-cx+=pts[i].x;
-cz+=pts[i].z;
-}
-
-cx/=pts.length-1;
-cz/=pts.length-1;
-
-const footprint=Math.abs(area)/2;
-if(footprint<18||footprint>2600)return;
-
-const shape=new THREE.Shape();
-pts.forEach((p,i)=>
-i?shape.lineTo(p.x-cx,cz-p.z):shape.moveTo(p.x-cx,cz-p.z)
-);
-shape.closePath();
-
-const h=tags['building:levels']
-?Math.min(24,Number(tags['building:levels'])*3)
-:(tags.building==='house'||tags.building==='residential'
-?6+Math.random()*2:5+Math.random()*8);
-
-const geom=new THREE.ExtrudeGeometry(shape,{
-depth:h,
-bevelEnabled:false
-});
-geom.rotateX(-Math.PI/2);
-
-const mesh=new THREE.Mesh(
-geom,houseMats[Math.floor(Math.random()*houseMats.length)]
-);
-mesh.position.set(cx,.08,cz);
-mesh.castShadow=true;
-mesh.receiveShadow=true;
-world.add(mesh);
-}
-
-function widthFor(tags){
-const h=tags.highway||'';
-return ({
-motorway:15,trunk:13,primary:11,secondary:9,
-tertiary:7,residential:6,unclassified:5,
-service:4,living_street:4
-})[h]||4.5;
-}
-
-async function getMap(){
-const q=`[out:json][timeout:35];(way["highway"](${bounds.s},${bounds.w},${bounds.n},${bounds.e});way["building"](${bounds.s},${bounds.w},${bounds.n},${bounds.e}););out body;>;out skel qt;`;
-
-// Try several map servers using GET to avoid POST preflight issues.
-const endpoints=[
-'https://overpass-api.de/api/interpreter',
-'https://overpass.kumi.systems/api/interpreter',
-'https://overpass.private.coffee/api/interpreter'
-];
-
-let data=null,lastErr;
-
-for(const ep of endpoints){
-try{
-const url=ep+'?data='+encodeURIComponent(q);
-const r=await fetch(url);
-if(!r.ok)throw Error('Map server '+r.status);
-data=await r.json();
-if(!data.elements)throw Error('Invalid map response');
-break;
-}catch(e){
-lastErr=e;
-}
-}
-
-if(!data)throw lastErr||Error('Could not load map data');
-
-const nodes=new Map(
-data.elements.filter(e=>e.type==='node').map(n=>[n.id,n])
-);
-const ways=data.elements.filter(e=>e.type==='way');
-
-let roads=0,buildings=0;
-
-for(const w of ways){
-const ns=(w.nodes||[]).map(id=>nodes.get(id)).filter(Boolean);
-if(ns.length<2)continue;
-
-if(w.tags?.highway){
-const width=widthFor(w.tags);
-for(let i=0;i<ns.length-1;i++){
-roadSegment(
-xy(ns[i].lat,ns[i].lon),
-xy(ns[i+1].lat,ns[i+1].lon),
-width
-);
-}
-roads++;
-}
-
-if(w.tags?.building&&ns.length>=4){
-addBuilding(ns,w.tags);
-buildings++;
-}
-}
-
-return {roads,buildings};
-}
-
-const player=new THREE.Group();
-scene.add(player);
-
-const body=new THREE.Mesh(
-new THREE.CapsuleGeometry(.42,.85,5,10),
-mat(0x243b4a)
-);
-body.position.y=1.05;
-body.castShadow=true;
-player.add(body);
-
-const head=new THREE.Mesh(
-new THREE.SphereGeometry(.25,16,12),
-mat(0xc99a78)
-);
-head.position.y=1.78;
-head.castShadow=true;
-player.add(head);
-
-const shadow=new THREE.Mesh(
-new THREE.CircleGeometry(.55,20),
-new THREE.MeshBasicMaterial({
-color:0x172019,transparent:true,opacity:.25
-})
-);
-shadow.rotation.x=-Math.PI/2;
-shadow.position.y=.03;
-player.add(shadow);
-
-player.position.set(-15,0,10);
-
-let yaw=0,pitch=.18,keys={},move={x:0,y:0};
-let running=false,jumpV=0;
-
-const down=e=>{
-keys[e.key.toLowerCase()]=true;
-if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();
-};
-const up=e=>keys[e.key.toLowerCase()]=false;
-
-addEventListener('keydown',down);
-addEventListener('keyup',up);
-
-let dragging=false,last={x:0,y:0};
-
-renderer.domElement.addEventListener('pointerdown',e=>{
-dragging=true;
-last={x:e.clientX,y:e.clientY};
-renderer.domElement.setPointerCapture(e.pointerId);
-});
-
-renderer.domElement.addEventListener('pointerup',()=>dragging=false);
-
-renderer.domElement.addEventListener('pointermove',e=>{
-if(!dragging)return;
-yaw-=(e.clientX-last.x)*.005;
-pitch=Math.max(-.1,Math.min(.75,pitch+(e.clientY-last.y)*.003));
-last={x:e.clientX,y:e.clientY};
-});
-
-const pad=document.querySelector('#pad');
-const stick=document.querySelector('#stick');
-let padOn=false;
-
-pad.addEventListener('pointerdown',e=>{
-padOn=true;
-pad.setPointerCapture(e.pointerId);
-setPad(e);
-});
-
-pad.addEventListener('pointermove',e=>{
-if(padOn)setPad(e);
-});
-
-pad.addEventListener('pointerup',()=>{
-padOn=false;
-move={x:0,y:0};
-stick.style.transform='translate(0,0)';
-});
-
-function setPad(e){
-const r=pad.getBoundingClientRect();
-const dx=e.clientX-(r.left+r.width/2);
-const dy=e.clientY-(r.top+r.height/2);
-const len=Math.hypot(dx,dy);
-const k=Math.min(1,len/48);
-move={x:dx/(len||1)*k,y:dy/(len||1)*k};
-stick.style.transform=`translate(${move.x*38}px,${move.y*38}px)`;
-}
-
-document.querySelector('#run').addEventListener('pointerdown',()=>running=true);
-document.querySelector('#run').addEventListener('pointerup',()=>running=false);
-document.querySelector('#run').addEventListener('pointerleave',()=>running=false);
-
-document.querySelector('#jump').addEventListener('pointerdown',()=>{
-if(player.position.y<.02)jumpV=6.5;
-});
-
-const clock=new THREE.Clock();
-
-function animate(){
-requestAnimationFrame(animate);
-const dt=Math.min(clock.getDelta(),.04);
-
-const f=(keys.w||keys.arrowup?-1:0)+
-(keys.s||keys.arrowdown?1:0)+move.y;
-
-const s=(keys.d||keys.arrowright?1:0)+
-(keys.a||keys.arrowleft?-1:0)+move.x;
-
-const speed=(running||keys.shift?13:6.2);
-const len=Math.hypot(f,s)||1;
-
-const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
-const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-
-player.position.addScaledVector(forward,-f/len*speed*dt);
-player.position.addScaledVector(right,s/len*speed*dt);
-
-if(Math.abs(f)+Math.abs(s)>.05){
-const target=Math.atan2(-s,-f)+yaw;
-player.rotation.y=THREE.MathUtils.damp(player.rotation.y,target,8,dt);
-}
-
-jumpV-=18*dt;
-player.position.y+=jumpV*dt;
-
-if(player.position.y<0){
-player.position.y=0;
-jumpV=0;
-}
-
-const target=new THREE.Vector3(
-player.position.x+Math.sin(yaw)*-8,
-player.position.y+4.2+pitch*3,
-player.position.z+Math.cos(yaw)*-8
-);
-
-camera.position.lerp(target,1-Math.exp(-5*dt));
-camera.lookAt(
-player.position.x,
-player.position.y+1.2,
-player.position.z
-);
-
-renderer.render(scene,camera);
-}
-
-try{
-loadmsg.textContent='Downloading real street and building footprints…';
-const result=await getMap();
-
-loadmsg.textContent=`Loaded ${result.roads} road sections and ${result.buildings} building footprints.`;
-
-document.querySelector('#status').textContent=
-`${result.roads} road sections · ${result.buildings} buildings · Chadderton`;
-
-loading.style.display='none';
-animate();
-
-}catch(e){
-console.error(e);
-loadmsg.textContent=
-'Could not reach the map data service. Try again shortly. '+e.message;
-}
-
-addEventListener('resize',()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
-});
+const center={lat:53.534163,lon:-2.180631};
+const bounds={s:53.5308,n:53.5375,w:-2.1850,e:-2.1762};
+const scale=111000,cos=Math.cos(center.lat*Math.PI/180);
+const xy=(lat,lon)=>({x:(lon-center.lon)*scale*cos,z:-(lat-center.lat)*scale});
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c2ca);scene.fog=new THREE.Fog(0xa9c2ca,180,550);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1000);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.querySelector('#game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xeaf5ff,0x59654c,2));
+const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-120,180,90);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.95});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),mat(0x627d58));ground.rotation.x=-Math.PI/2;ground.position.y=-.15;ground.receiveShadow=true;scene.add(ground);
+const world=new THREE.Group();scene.add(world);
+const roadMat=mat(0x34393b),paveMat=mat(0xaaa9a0),houses=[mat(0xb58e76),mat(0x9b7966),mat(0xc1b6a4),mat(0x8e9691),mat(0x987e70)];
+function road(a,b,w){let dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<.5)return;let g=new THREE.Group();g.position.set((a.x+b.x)/2,0,(a.z+b.z)/2);g.rotation.y=Math.atan2(dx,dz);let m=new THREE.Mesh(new THREE.BoxGeometry(w,.08,len),roadMat);m.receiveShadow=true;g.add(m);for(let s of [-1,1]){let p=new THREE.Mesh(new THREE.BoxGeometry(1.6,.12,len),paveMat);p.position.set(s*(w/2+.8),.07,0);g.add(p)}world.add(g)}
+function building(ns,tags){if(ns.length<4)return;let pts=ns.map(n=>xy(n.lat,n.lon));let cx=pts.reduce((a,p)=>a+p.x,0)/pts.length,cz=pts.reduce((a,p)=>a+p.z,0)/pts.length;let area=0;for(let i=0;i<pts.length-1;i++)area+=pts[i].x*pts[i+1].z-pts[i+1].x*pts[i].z;area=Math.abs(area)/2;if(area<20||area>1400)return;let shape=new THREE.Shape();pts.forEach((p,i)=>i?shape.lineTo(p.x-cx,cz-p.z):shape.moveTo(p.x-cx,cz-p.z));shape.closePath();let levels=Number(tags['building:levels'])||2;let h=Math.min(15,Math.max(4,levels*2.8));let geo=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});geo.rotateX(-Math.PI/2);let mesh=new THREE.Mesh(geo,houses[Math.floor(Math.random()*houses.length)]);mesh.position.set(cx,.05,cz);mesh.castShadow=true;mesh.receiveShadow=true;world.add(mesh)}
+async function load(){const q=`[out:json][timeout:25];(way["highway"](${bounds.s},${bounds.w},${bounds.n},${bounds.e});way["building"](${bounds.s},${bounds.w},${bounds.n},${bounds.e}););out body;>;out skel qt;`;const servers=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];let data=null,err;for(const server of servers){try{document.querySelector('#msg').textContent='Fetching real streets and building footprints…';let controller=new AbortController();let timer=setTimeout(()=>controller.abort(),30000);let r=await fetch(server+'?data='+encodeURIComponent(q),{signal:controller.signal});clearTimeout(timer);if(!r.ok)throw Error('Map server returned '+r.status);data=await r.json();if(!data.elements)throw Error('Map response incomplete');break}catch(e){err=e}}if(!data)throw err||Error('No map server responded');let nodes=new Map(data.elements.filter(e=>e.type==='node').map(n=>[n.id,n]));let roads=0,buildings=0;for(const w of data.elements.filter(e=>e.type==='way')){let ns=(w.nodes||[]).map(id=>nodes.get(id)).filter(Boolean);if(w.tags?.highway&&ns.length>1){let widths={primary:10,secondary:8,tertiary:7,residential:5.8,unclassified:5,service:3.8};for(let i=0;i<ns.length-1;i++)road(xy(ns[i].lat,ns[i].lon),xy(ns[i+1].lat,ns[i+1].lon),widths[w.tags.highway]||5);roads++}if(w.tags?.building&&ns.length>3){building(ns,w.tags);buildings++}}return{roads,buildings}}
+const player=new THREE.Group();scene.add(player);let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.8,5,10),mat(0x263f56));torso.position.y=1;torso.castShadow=true;player.add(torso);let head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),mat(0xc99a78));head.position.y=1.7;player.add(head);player.position.set(-10,0,0);
+let yaw=0,pitch=.2,keys={},stickMove={x:0,y:0},jumpV=0;
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let dragging=false,last={x:0,y:0};renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;last={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-last.x)*.005;pitch=Math.max(-.1,Math.min(.7,pitch+(e.clientY-last.y)*.003));last={x:e.clientX,y:e.clientY}});
+const pad=document.querySelector('#pad'),stick=document.querySelector('#stick');let active=false;pad.addEventListener('pointerdown',e=>{active=true;pad.setPointerCapture(e.pointerId);padMove(e)});pad.addEventListener('pointermove',e=>{if(active)padMove(e)});function padMove(e){let r=pad.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy)||1,k=Math.min(1,l/45);stickMove={x:dx/l*k,y:dy/l*k};stick.style.transform=`translate(${stickMove.x*35}px,${stickMove.y*35}px)`}function release(){active=false;stickMove={x:0,y:0};stick.style.transform=''}pad.addEventListener('pointerup',release);pad.addEventListener('pointercancel',release);document.querySelector('#jump').addEventListener('pointerdown',()=>{if(player.position.y<=.01)jumpV=6});
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);let f=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)+stickMove.y,s=(keys.d||keys.arrowright?1:0)+(keys.a||keys.arrowleft?-1:0)+stickMove.x,l=Math.hypot(f,s)||1,speed=(keys.shift?11:5.5);player.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)/l*speed*dt;player.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)/l*speed*dt;jumpV-=17*dt;player.position.y+=jumpV*dt;if(player.position.y<0){player.position.y=0;jumpV=0}let target=new THREE.Vector3(player.position.x+Math.sin(yaw)*-7,player.position.y+3.6+pitch*2,player.position.z+Math.cos(yaw)*-7);camera.position.lerp(target,1-Math.exp(-5*dt));camera.lookAt(player.position.x,player.position.y+1.1,player.position.z);renderer.render(scene,camera)}
+try{let result=await load();document.querySelector('#msg').textContent=`Loaded ${result.roads} real road sections and ${result.buildings} building footprints.`;document.querySelector('#status').textContent='WASD / arrows · Shift to run · drag to look';document.querySelector('#loading').style.display='none';animate()}catch(e){console.error(e);document.querySelector('#msg').textContent='Map download failed: '+e.message+'. Please reload and try again.'}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
-</body>
-</html>
+</body></html>
