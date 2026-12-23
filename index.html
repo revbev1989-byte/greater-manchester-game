@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -61,10 +62,21 @@ h1{font-size:clamp(14px,3.8vw,20px);margin:0 0 3px;color:var(--gold);letter-spac
   <div id="hint">Made with love for a Christmas adventure • Tip: turn your phone sideways for a wider view</div>
  </div>
 </div>
+<script>
+document.getElementById('play').addEventListener('click',function(){
+ document.getElementById('start').style.display='none';
+ window.gameStarted=true;
+ const toast=document.getElementById('toast');
+ toast.textContent='Let the Christmas hunt begin! 🎄';
+ toast.style.opacity=1;
+ setTimeout(function(){toast.style.opacity=0},2000);
+});
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
 const host=document.getElementById('game');
+const houseFootprints=[];
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bc3d7);
 scene.fog=new THREE.Fog(0x9bc3d7,45,125);
@@ -80,7 +92,6 @@ const sun=new THREE.DirectionalLight(0xfff0d8,2.3);sun.position.set(-25,35,18);s
 sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
 
 const mat=(c,rough=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
-// Small procedural brick texture: keeps the whole game self-contained (no image downloads).
 function brickTexture(base, mortar){
  const c=document.createElement('canvas');c.width=256;c.height=256;const ctx=c.getContext('2d');
  ctx.fillStyle=mortar;ctx.fillRect(0,0,256,256);
@@ -105,23 +116,20 @@ function sphere(parent,r,material,x,y,z){let m=new THREE.Mesh(new THREE.SphereGe
 // Ground and a compact, walkable residential street layout.
 let ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
 function roadStrip(x,z,w,d){box(scene,w,.12,d,road,x,.0,z);}
-// Main road and two side streets; pavements border each road.
 roadStrip(0,0,15,105);roadStrip(0,-31,88,12);roadStrip(0,31,88,12);
 for(let z of [-7.8,7.8])box(scene,1.9,.18,105,pavement,z===-7.8?-8.45:8.45,.06,0);
-for(let x of [-7.8,7.8]){} // sidewalks along main road are created above
+for(let x of [-7.8,7.8]){}
 for(let z of [-38,-24,24,38])for(let x=-42;x<=42;x+=8)box(scene,.12,.025,.12,white,x,.08,z);
 
-// Houses: paired semis with brick walls, pitched roofs, doors, windows, chimneys, gardens.
+// Houses
 function house(x,z,rot,style=0){
  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
  houseFootprints.push({x,z,rot});
  const wall=brickMats[style%3];
  box(g,7.4,5.1,7.2,wall,0,2.55,0);
- // pitched roof as two sloping planes
  let r1=box(g,4.25,.28,8.0,roof,-1.85,5.25,0);r1.rotation.z=-.48;
  let r2=box(g,4.25,.28,8.0,roof,1.85,5.25,0);r2.rotation.z=.48;
- box(g,.65,1.5,.65,brick2,2.3,6.0,-2.2); // chimney
- // front door and porch
+ box(g,.65,1.5,.65,brick2,2.3,6.0,-2.2);
  box(g,1.15,2.55,.18,green,0,1.3,3.68);
  box(g,.16,.16,.1,gold,.36,1.35,3.79);
  for(let wx of [-2.25,2.25]){
@@ -130,44 +138,34 @@ function house(x,z,rot,style=0){
   box(g,.09,1.2,.08,white,wx,3.15,3.84);box(g,1.1,.09,.08,white,wx,3.15,3.84);
   box(g,1.55,.18,.45,white,wx,2.35,3.75);
  }
- // upstairs windows
  for(let wx of [-1.8,1.8]){box(g,1.0,1.0,.12,white,wx,4.55,3.66);box(g,.78,.78,.07,glass,wx,4.55,3.75)}
- // front garden and low hedge
+ sphere(g,.34,green,0,2.6,3.83);sphere(g,.10,red,0,2.6,4.05);
  box(g,7.8,.35,3.2,grass,0,.18,5.4);
  for(let hx=-3.4;hx<=3.5;hx+=.55)box(g,.42,.55,.38,green,hx,.38,6.85);
- // path and bins
  box(g,1.1,.08,2.8,pavement,0,.07,5.0);
  box(g,.7,1.15,.65,mat(0x354c54),-2.8,.58,5.0);
- // festive wreath
- sphere(g,.34,green,0,2.6,3.83);sphere(g,.10,red,0,2.6,4.05);
  return g;
 }
 for(let i=0;i<5;i++){house(-19,-42+i*18,0,i);house(19,-33+i*18,Math.PI,i+1)}
 for(let i=0;i<4;i++){house(-34,-24+i*16,Math.PI/2,i+2);house(34,-16+i*16,-Math.PI/2,i)}
+
 // Street lamps and trees.
 function tree(x,z){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(g,.22,.32,2.0,mat(0x65452e),0,1,0);for(let i=0;i<3;i++){let c=new THREE.Mesh(new THREE.ConeGeometry(1.35-i*.22,2.4,9),green);c.position.y=2.1+i*1.15;c.castShadow=true;g.add(c)}for(let i=0;i<5;i++)sphere(g,.12,[red,gold,white][i%3],Math.sin(i*2)*.7,2.5+(i%3)*.75,Math.cos(i*2)*.7)}
 for(let z=-45;z<=45;z+=15){tree(-12,z);tree(12,z)}
 for(let z=-38;z<=38;z+=19){cyl(scene,.07,.1,5,mat(0x333b43),-9,2.5,z);sphere(scene,.28,gold,-9,5.05,z)}
 
-// Two stylised sister characters, side by side, with a joined hand.
+// Two stylised sister characters.
 function makeGirl(coat,hairstyle,scale=1){
  const root=new THREE.Group();const rig=new THREE.Group();root.add(rig);
- // torso and coat
  let body=cyl(rig,.43,.58,1.25,coat,0,1.35,0,12);body.scale.z=.68;
  sphere(rig,.31,skin,0,2.22,0);
- // hair cap and back hair
  sphere(rig,.34,hairstyle,0,2.39,-.04);sphere(rig,.29,hairstyle,0,2.18,-.18).scale.set(1,.85,.55);
- // fringe
  sphere(rig,.24,hairstyle,-.12,2.43,.2).scale.set(1,.48,.35);
- // hood collar
  let hood=new THREE.Mesh(new THREE.TorusGeometry(.36,.11,8,18,Math.PI),coat);hood.position.set(0,2.15,-.08);hood.rotation.x=Math.PI/2;rig.add(hood);
- // face details
  sphere(rig,.035,dark,-.11,2.25,.285);sphere(rig,.035,dark,.11,2.25,.285);
  let smile=new THREE.Mesh(new THREE.TorusGeometry(.07,.012,6,12,Math.PI),red);smile.position.set(0,2.13,.29);smile.rotation.z=Math.PI;rig.add(smile);
- // arms
  let arms=[];
  for(let s of [-1,1]){let a=cyl(rig,.13,.12,.78,coat,s*.48,1.48,0,9);a.rotation.z=s*.22;arms.push(a);sphere(rig,.13,skin,s*.52,1.08,.02)}
- // legs and boots
  let legs=[];
  for(let s of [-1,1]){let l=cyl(rig,.15,.14,.65,dark,s*.22,.42,0,9);legs.push(l);box(rig,.28,.18,.43,dark,s*.22,.12,.1)}
  root.scale.setScalar(scale);return {root,rig,legs,arms};
@@ -175,16 +173,13 @@ function makeGirl(coat,hairstyle,scale=1){
 const older=makeGirl(mat(0x253345),hair,1.03),younger=makeGirl(red,hair2,.87);
 older.root.position.set(-.55,0,0);younger.root.position.set(.55,0,.08);
 const sisters=new THREE.Group();sisters.add(older.root,younger.root);scene.add(sisters);
-// little joined mitten hands, between them
 sphere(sisters,.13,skin,-.02,1.12,.05);
 let player={x:0,z:0,vy:0,onGround:true,heading:0};sisters.position.set(0,0,14);
 
-
-// Garden details, short footpaths, low boundary walls and street furniture.
+// Garden details, boundary walls and street furniture.
 const fenceMat=mat(0xe7dfcb),pathMat=mat(0xaaa99e),signMat=mat(0x234e48);
 for(let side of [-1,1]){
  for(let z=-39;z<=33;z+=18){
-  // short brick boundary walls and gate posts along the front gardens
   box(scene,.22,.72,5.8,brick2,side*14.7,.36,z);
   for(let zz of [z-2.9,z+2.9])box(scene,.35,.95,.35,fenceMat,side*14.7,.48,zz);
  }
@@ -200,104 +195,100 @@ function streetSign(x,z,turn=false){
 }
 streetSign(-10,-7.2);streetSign(10,7.2);
 
-// Collectibles placed along safe pavements/road edges.
-const gifts=[];
-function gift(x,z,type,i){
- let g=new THREE.Group();g.position.set(x,.15,z);scene.add(g);
- if(type==='gift'){box(g,.75,.65,.65,[red,green,mat(0x3871a2)][i%3],0,.45,0);box(g,.13,.72,.69,gold,0,.45,0);box(g,.77,.12,.69,gold,0,.45,0);let bow=sphere(g,.16,gold,-.15,.86,0);bow.scale.set(1,.55,.7);sphere(g,.16,gold,.15,.86,0).scale.set(1,.55,.7)}
- else {cyl(g,.23,.23,.35,mat(0x4c2b21),0,.3,0,12);box(g,.42,.1,.42,mat(0xe9c7a0),0,.51,0)}
- let halo=new THREE.Mesh(new THREE.TorusGeometry(.58,.045,8,24),gold);halo.rotation.x=Math.PI/2;halo.position.y=.06;g.add(halo);
- gifts.push({g,x,z,got:false,phase:i});
-}
-[[-5,4],[5,-9],[-11,-17],[10,-25],[-5,-36],[25,-9],[-25,15],[4,40]].forEach((p,i)=>gift(p[0],p[1],i%3===1?'choc':'gift',i));
-
-
-// Gentle falling snow and warm festive fairy lights.
-const snowCount=520,snowGeo=new THREE.BufferGeometry(),snowPositions=new Float32Array(snowCount*3);
-for(let i=0;i<snowCount;i++){snowPositions[i*3]=(Math.random()-.5)*90;snowPositions[i*3+1]=Math.random()*28+2;snowPositions[i*3+2]=(Math.random()-.5)*100}
-snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
-const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.12,transparent:true,opacity:.8}));
-scene.add(snow);
-for(let x of [-19,19])for(let z=-38;z<=34;z+=18){
- for(let n=0;n<7;n++){let bulb=sphere(scene,.09,[0xffd36a,0xfff0b3,0xff6f65][n%3],x+(n-3)*.65,5.35,z+3.75);bulb.material.emissive=new THREE.Color([0xffa82b,0xffd98b,0xaa2020][n%3]);bulb.material.emissiveIntensity=.8}
-}
-
-let count=0,toastTimer=0,started=false;
-const counter=document.getElementById('counter'),mission=document.getElementById('mission'),toast=document.getElementById('toast');
-const nextTreasure=document.getElementById('nextTreasure');
-function pop(msg){toast.textContent=msg;toast.style.opacity=1;toastTimer=2.0}
-function updateMission(){
- counter.textContent=`🎁 ${count} / 8`;
- mission.textContent=count<8?`Christmas mission: find ${8-count} more ${8-count===1?'treasure':'treasures'}!`:'🎉 You found every treasure! Christmas magic complete!';
- if(count===8){nextTreasure.textContent='🏆 You are the Middleton Christmas heroes!';}
-}
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let stick={x:0,y:0,active:false};const pad=document.getElementById('stick'),nub=document.getElementById('nub');
-function stickMove(e){let r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,L=Math.hypot(dx,dy),max=37;if(L>max){dx*=max/L;dy*=max/L}stick.x=dx/max;stick.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
-pad.addEventListener('pointerdown',e=>{stick.active=true;pad.setPointerCapture(e.pointerId);stickMove(e)});
-pad.addEventListener('pointermove',e=>{if(stick.active)stickMove(e)});
-function release(){stick.active=false;stick.x=stick.y=0;nub.style.transform=''}
-pad.addEventListener('pointerup',release);pad.addEventListener('pointercancel',release);
-document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(player.onGround){player.vy=6.5;player.onGround=false}});
-document.getElementById('wave').addEventListener('pointerdown',e=>{e.preventDefault();pop('Hello, Middleton! 👋')});
-document.getElementById('fullscreen').addEventListener('pointerdown',e=>{
- e.preventDefault();
- if(!document.fullscreenElement){document.documentElement.requestFullscreen?.().catch(()=>{})}
- else{document.exitFullscreen?.()}
-});
-document.getElementById('play').onclick=()=>{document.getElementById('start').style.display='none';started=true;pop('Let the Christmas hunt begin! 🎄')};
-
-const clock=new THREE.Clock();let walkTime=0;
-function animate(){
- requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
- if(started){
-  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x;
-  let iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y;
-  let len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}
-  let moving=len>.08;
-  if(moving){
-   player.heading=Math.atan2(ix,iz);let speed=5.2;
-   let nx=THREE.MathUtils.clamp(player.x+ix*speed*dt,-39,39);
-   let nz=THREE.MathUtils.clamp(player.z+iz*speed*dt,-49,49);
-   // Stop the sisters walking through the house walls.
-   let blocked=houseFootprints.some(h=>Math.abs(nx-h.x)<4.15 && Math.abs(nz-h.z)<4.05);
-   if(!blocked){player.x=nx;player.z=nz;walkTime+=dt*10}
+  // Collectibles placed along safe pavements/road edges.
+  const gifts=[];
+  function gift(x,z,type,i){
+   let g=new THREE.Group();g.position.set(x,.15,z);scene.add(g);
+   if(type==='gift'){box(g,.75,.65,.65,[red,green,mat(0x3871a2)][i%3],0,.45,0);box(g,.13,.72,.69,gold,0,.45,0);box(g,.77,.12,.69,gold,0,.45,0);let bow=sphere(g,.16,gold,-.15,.86,0);bow.scale.set(1,.55,.7);sphere(g,.16,gold,.15,.86,0).scale.set(1,.55,.7)}
+   else {cyl(g,.23,.23,.35,mat(0x4c2b21),0,.3,0,12);box(g,.42,.1,.42,mat(0xe9c7a0),0,.51,0)}
+   let halo=new THREE.Mesh(new THREE.TorusGeometry(.58,.045,8,24),gold);halo.rotation.x=Math.PI/2;halo.position.y=.06;g.add(halo);
+   gifts.push({g,x,z,got:false,phase:i});
   }
-  // Keep within the neighbourhood.
-  player.x=THREE.MathUtils.clamp(player.x,-39,39);player.z=THREE.MathUtils.clamp(player.z,-49,49);
-  const sp=snow.geometry.attributes.position;
-  for(let i=0;i<snowCount;i++){let y=sp.getY(i)-dt*(1.2+(i%5)*.18);if(y<0)y=28;sp.setY(i,y)}
-  sp.needsUpdate=true;
-  player.vy-=17*dt;player.z=Math.min(player.z,55);
-  sisters.position.set(player.x,Math.max(0,sisters.position.y+player.vy*dt),player.z);
-  if(sisters.position.y<=0){sisters.position.y=0;player.vy=0;player.onGround=true}
-  sisters.rotation.y=THREE.MathUtils.lerp(sisters.rotation.y,player.heading,.14);
-  for(let [j,girl] of [older,younger].entries()){
-   let phase=walkTime+(j?Math.PI:0);
-   girl.legs[0].rotation.x=moving?Math.sin(phase)*.55:0;girl.legs[1].rotation.x=moving?Math.sin(phase+Math.PI)*.55:0;
-   girl.arms[0].rotation.x=moving?Math.sin(phase+Math.PI)*.25:0;girl.arms[1].rotation.x=moving?Math.sin(phase)*.25:0;
-   girl.rig.position.y=moving?Math.abs(Math.sin(phase*2))*.035:0;
+  [[-5,4],[5,-9],[-11,-17],[10,-25],[-5,-36],[25,-9],[-25,15],[4,40]].forEach((p,i)=>gift(p[0],p[1],i%3===1?'choc':'gift',i));
+
+  // Gentle falling snow and warm festive fairy lights.
+  const snowCount=520,snowGeo=new THREE.BufferGeometry(),snowPositions=new Float32Array(snowCount*3);
+  for(let i=0;i<snowCount;i++){snowPositions[i*3]=(Math.random()-.5)*90;snowPositions[i*3+1]=Math.random()*28+2;snowPositions[i*3+2]=(Math.random()-.5)*100}
+  snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
+  const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.12,transparent:true,opacity:.8}));
+  scene.add(snow);
+  for(let x of [-19,19])for(let z=-38;z<=34;z+=18){
+   for(let n=0;n<7;n++){let bulb=sphere(scene,.09,[0xffd36a,0xfff0b3,0xff6f65][n%3],x+(n-3)*.65,5.35,z+3.75);bulb.material.emissive=new THREE.Color([0xffa82b,0xffd98b,0xaa2020][n%3]);bulb.material.emissiveIntensity=.8}
   }
-  let nearest=null,nearestDist=Infinity;
-  for(let item of gifts){if(item.got)continue;
-   const dist=Math.hypot(player.x-item.x,player.z-item.z);
-   if(dist<nearestDist){nearestDist=dist;nearest=item}
-   item.g.rotation.y+=dt*.8;item.g.position.y=.15+Math.sin(t*2+item.phase)*.12;if(dist<1.65){item.got=true;scene.remove(item.g);count++;updateMission();pop(item.phase%3===1?'Yummy chocolate! 🍫':'A Christmas present! 🎁');if(count===8){pop('YOU DID IT! Merry Christmas! 🎄⭐');mission.textContent='🏆 Treasure hunt complete! You are Christmas heroes!'}}}
-  if(nearest && count<8){
-   const dx=nearest.x-player.x,dz=nearest.z-player.z;
-   const direction=Math.abs(dx)>Math.abs(dz)?(dx>0?'right':'left'):(dz>0?'ahead':'behind');
-   nextTreasure.textContent=`✨ Next treasure: ${Math.round(nearestDist)}m ${direction}`;
+
+  let count=0,toastTimer=0;
+  const counter=document.getElementById('counter'),mission=document.getElementById('mission'),toast=document.getElementById('toast');
+  const nextTreasure=document.getElementById('nextTreasure');
+  function pop(msg){toast.textContent=msg;toast.style.opacity=1;toastTimer=2.0}
+  function updateMission(){
+   counter.textContent=`🎁 ${count} / 8`;
+   mission.textContent=count<8?`Christmas mission: find ${8-count} more ${8-count===1?'treasure':'treasures'}!`:'🎉 You found every treasure! Christmas magic complete!';
+   if(count===8){nextTreasure.textContent='🏆 You are the Middleton Christmas heroes!';}
   }
-  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}
- }
- // Camera follows behind and above the girls.
- let back=new THREE.Vector3(Math.sin(sisters.rotation.y)*8.5,6.4,Math.cos(sisters.rotation.y)*8.5);
- let target=new THREE.Vector3(player.x,player.vy>0?2.5:2.0,player.z);
- let desired=target.clone().add(back);camera.position.lerp(desired,.085);camera.lookAt(target.x,target.y+.35,target.z);
- renderer.render(scene,camera);
-}
-updateMission();camera.position.set(0,8,26);camera.lookAt(0,1,14);animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-</script>
-</body></html>
+  const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault()});
+  addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+  let stick={x:0,y:0,active:false};const pad=document.getElementById('stick'),nub=document.getElementById('nub');
+  function stickMove(e){let r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,L=Math.hypot(dx,dy),max=37;if(L>max){dx*=max/L;dy*=max/L}stick.x=dx/max;stick.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
+  pad.addEventListener('pointerdown',e=>{stick.active=true;pad.setPointerCapture(e.pointerId);stickMove(e)});
+  pad.addEventListener('pointermove',e=>{if(stick.active)stickMove(e)});
+  function release(){stick.active=false;stick.x=stick.y=0;nub.style.transform=''}
+  pad.addEventListener('pointerup',release);pad.addEventListener('pointercancel',release);
+  document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(player.onGround){player.vy=6.5;player.onGround=false}});
+  document.getElementById('wave').addEventListener('pointerdown',e=>{e.preventDefault();pop('Hello, Middleton! 👋')});
+  document.getElementById('fullscreen').addEventListener('pointerdown',e=>{
+   e.preventDefault();
+   if(!document.fullscreenElement){document.documentElement.requestFullscreen?.().catch(()=>{})}
+   else{document.exitFullscreen?.()}
+  });
+
+  const clock=new THREE.Clock();let walkTime=0;
+  function animate(){
+   requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+   if(window.gameStarted){
+    let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x;
+    let iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y;
+    let len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}
+    let moving=len>.08;
+    if(moving){
+     player.heading=Math.atan2(ix,iz);let speed=5.2;
+     let nx=THREE.MathUtils.clamp(player.x+ix*speed*dt,-39,39);
+     let nz=THREE.MathUtils.clamp(player.z+iz*speed*dt,-49,49);
+     let blocked=houseFootprints.some(h=>Math.abs(nx-h.x)<4.15 && Math.abs(nz-h.z)<4.05);
+     if(!blocked){player.x=nx;player.z=nz;walkTime+=dt*10}
+    }
+    player.x=THREE.MathUtils.clamp(player.x,-39,39);player.z=THREE.MathUtils.clamp(player.z,-49,49);
+    const sp=snow.geometry.attributes.position;
+    for(let i=0;i<snowCount;i++){let y=sp.getY(i)-dt*(1.2+(i%5)*.18);if(y<0)y=28;sp.setY(i,y)}
+    sp.needsUpdate=true;
+    player.vy-=17*dt;player.z=Math.min(player.z,55);
+    sisters.position.set(player.x,Math.max(0,sisters.position.y+player.vy*dt),player.z);
+    if(sisters.position.y<=0){sisters.position.y=0;player.vy=0;player.onGround=true}
+    sisters.rotation.y=THREE.MathUtils.lerp(sisters.rotation.y,player.heading,.14);
+    for(let [j,girl] of [older,younger].entries()){
+     let phase=walkTime+(j?Math.PI:0);
+     girl.legs[0].rotation.x=moving?Math.sin(phase)*.55:0;girl.legs[1].rotation.x=moving?Math.sin(phase+Math.PI)*.55:0;
+     girl.arms[0].rotation.x=moving?Math.sin(phase+Math.PI)*.25:0;girl.arms[1].rotation.x=moving?Math.sin(phase)*.25:0;
+     girl.rig.position.y=moving?Math.abs(Math.sin(phase*2))*.035:0;
+    }
+    let nearest=null,nearestDist=Infinity;
+    for(let item of gifts){if(item.got)continue;
+     const dist=Math.hypot(player.x-item.x,player.z-item.z);
+     if(dist<nearestDist){nearestDist=dist;nearest=item}
+     item.g.rotation.y+=dt*.8;item.g.position.y=.15+Math.sin(t*2+item.phase)*.12;if(dist<1.65){item.got=true;scene.remove(item.g);count++;updateMission();pop(item.phase%3===1?'Yummy chocolate! 🍫':'A Christmas present! 🎁');if(count===8){pop('YOU DID IT! Merry Christmas! 🎄⭐');mission.textContent='🏆 Treasure hunt complete! You are Christmas heroes!'}}
+    }
+    if(nearest && count<8){
+     const dx=nearest.x-player.x,dz=nearest.z-player.z;
+     const direction=Math.abs(dx)>Math.abs(dz)?(dx>0?'right':'left'):(dz>0?'ahead':'behind');
+     nextTreasure.textContent=`✨ Next treasure: ${Math.round(nearestDist)}m ${direction}`;
+    }
+    if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.style.opacity=0}
+   }
+   let back=new THREE.Vector3(Math.sin(sisters.rotation.y)*8.5,6.4,Math.cos(sisters.rotation.y)*8.5);
+   let target=new THREE.Vector3(player.x,player.vy>0?2.5:2.0,player.z);
+   let desired=target.clone().add(back);camera.position.lerp(desired,.085);camera.lookAt(target.x,target.y+.35,target.z);
+   renderer.render(scene,camera);
+  }
+  updateMission();camera.position.set(0,8,26);camera.lookAt(0,1,14);animate();
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+  </script>
+  </body></html>
